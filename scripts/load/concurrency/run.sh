@@ -41,6 +41,7 @@ docker compose "${BASE[@]}" logs --since "$since" backend1 | grep -m1 "Experimen
 for s in "${SCENARIOS[@]}"; do
 	{
 		echo "### $LABEL mode=$MODE isolation=$ISOLATION retries=$RETRIES scenario=$s $(date -Iseconds)"
+		scenario_since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 		mysql_load scripts/load/concurrency/reset.sql
 		case $s in
 			same|partial) docker compose "${BASE[@]}" run --rm k6 run -q -e VUS=100 -e PATTERN=$s -e LABEL=$LABEL /scripts/reserve-contention.js || true ;;
@@ -49,5 +50,7 @@ for s in "${SCENARIOS[@]}"; do
 			*) echo "unknown scenario $s"; exit 1 ;;
 		esac
 		mysql_load scripts/load/concurrency/check.sql
+		# 낙관적 락 계열의 version 불일치 수(교착은 check.sql의 lock_deadlocks로 따로 센다). 다른 구성은 0
+		echo "optimistic_conflicts $(docker compose "${BASE[@]}" logs --since "$scenario_since" backend1 backend2 2>/dev/null | grep -c "Experiment optimistic conflict" || true)"
 	} 2>&1 | grep -v "Using a password" | tee -a "$LOG"
 done

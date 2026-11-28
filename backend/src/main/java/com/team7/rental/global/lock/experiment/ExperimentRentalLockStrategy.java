@@ -37,7 +37,7 @@ import com.team7.rental.rental.entity.RentalStatus;
  * 격리 수준: 기존 트랜잭션 메서드(RentalReservationTxService.create)는 READ_COMMITTED로 고정돼 있다. 여기서 바깥 트랜잭션을
  * {@code isolation} 값으로 먼저 열면 안쪽 메서드가 REQUIRED로 합류해 바깥 격리 수준을 쓴다(기존 트랜잭션 검증은 꺼져 있음).
  * <p>
- * 스키마: OPTIMISTIC은 items.version, UNIQUE 계열은 rental_dates 테이블이 필요하다. 둘 다 운영 스키마(Flyway)에 없고 부하 DB에만
+ * 스키마: OPTIMISTIC 계열(REDISSON_OPTIMISTIC 포함)은 items.version, UNIQUE 계열은 rental_dates 테이블이 필요하다. 둘 다 운영 스키마(Flyway)에 없고 부하 DB에만
  * {@code scripts/load/concurrency/schema.sql}로 만든다. 엔티티에 매핑하지 않으므로 ddl-auto validate와 무관하다.
  * <p>
  * 예약·연장·가능 기간 수정이 같은 인터페이스를 쓰므로 실험 모드에서는 셋 다 이 전략을 탄다. rental_dates INSERT는 결과가
@@ -85,10 +85,7 @@ public class ExperimentRentalLockStrategy implements RentalLockStrategy {
 			return switch (mode) {
 				case NONE -> inTransaction(task::get);
 				case OPTIMISTIC -> withOptimisticRetry(itemId, task);
-				case PESSIMISTIC_ITEM -> inTransaction(() -> {
-					lockItemRow(itemId);
-					return task.get();
-				});
+				case PESSIMISTIC_ITEM -> lockedItemTransaction(itemId, task);
 				case PESSIMISTIC_RANGE -> inTransaction(() -> {
 					lockActiveRentalRows(itemId);
 					return task.get();
@@ -97,10 +94,22 @@ public class ExperimentRentalLockStrategy implements RentalLockStrategy {
 				case UNIQUE -> withRentalDates(task);
 				case REDISSON_UNIQUE -> redissonRentalLockStrategy.executeWithItemLock(itemId,
 					() -> withRentalDates(task));
+				// Redisson 락 안에서 트랜잭션을 열고 닫는다: 락 → 트랜잭션 시작 → 커밋(또는 롤백) → 락 해제
+				case REDISSON_OPTIMISTIC -> redissonRentalLockStrategy.executeWithItemLock(itemId,
+					() -> withOptimisticRetry(itemId, task));
+				case REDISSON_PESSIMISTIC_ITEM -> redissonRentalLockStrategy.executeWithItemLock(itemId,
+					() -> lockedItemTransaction(itemId, task));
 			};
 		} catch (PessimisticLockingFailureException e) {
 			throw translateLockFailure(itemId, e);
 		}
+	}
+
+	private <T> T lockedItemTransaction(Long itemId, Supplier<T> task) {
+		return inTransaction(() -> {
+			lockItemRow(itemId);
+			return task.get();
+		});
 	}
 
 	private <T> T inTransaction(Supplier<T> body) {
@@ -140,6 +149,8 @@ public class ExperimentRentalLockStrategy implements RentalLockStrategy {
 					int updated = jdbcTemplate.update(
 						"UPDATE items SET version = version + 1 WHERE id = ? AND version = ?", itemId, version);
 					if (updated == 0) {
+						// 교착은 DB 지표로 세고, version 불일치는 이 로그로 따로 센다(Redisson과 섞은 구성에서는 0이 기대값)
+						log.info("Experiment optimistic conflict: itemId={}, mode={}", itemId, mode);
 						throw new OptimisticConflict();
 					}
 					return result;
