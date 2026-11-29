@@ -22,3 +22,5 @@
   - 위치: RentalNotificationPort#enqueue, RentalNotificationAdapter#enqueue
 - **D-notification-batch-insert-08** [에이전트] 테스트 프로필은 `app.notification.batch.async=false`: 큐 없이 호출 스레드에서 크기 1짜리 묶음으로 같은 저장 코드를 바로 실행해 기존 알림 테스트가 그대로 통과한다. 비동기·작은 풀 회귀는 `NotificationAsyncPoolIntegrationTest`(async=true)가 맡는다.
   - 위치: NotificationBatchWriter#offer, NotificationBatchWriterTest, NotificationBatchTxServiceIntegrationTest
+- **D-notification-batch-insert-09** [에이전트] 실시간 전달(STOMP)은 저장 워커가 아니라 전달 전용 스레드 1개(`notify-push`)와 전달 큐(용량은 저장 큐와 같음)에서 한다. 전달 큐가 차면 전달만 버리고 경고 로그(1000건마다 한 번). D-05(커밋 뒤 전달·T ms 지연 허용)를 바꾸지 않고 전달 스레드만 나눈 것이다. 까닭: 첫 측정에서 `StompNotificationPushPort.push` 100건이 가끔 수 초(최대 3.6s) 걸려 저장 워커가 밀려 큐가 찼다(DB 저장은 묶음당 15~80ms). DB 저장이 기준이고 전달은 부가 경로라는 설계 결정과 맞다.
+  - 위치: NotificationBatchWriter#process, NotificationBatchWriter#pushLoop

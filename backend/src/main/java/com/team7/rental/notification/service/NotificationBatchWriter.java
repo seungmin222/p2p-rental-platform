@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
@@ -24,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
  * <ul>
  *   <li>큐가 가득 차거나 종료 중이면 버리고 경고 로그만 남긴다. 호출자 스레드 실행은 위 교착을 다시 만든다.</li>
  *   <li>묶음 저장이 실패하면 그 묶음만 한 건씩({@link NotificationService#send}) 다시 저장해 실패한 한 건이 나머지를 막지 않게 한다.</li>
- *   <li>실시간 전달(STOMP)은 묶음이 커밋된 뒤 새로 저장된 알림마다 한다. 저장·전달 실패는 던지지 않는다.</li>
+ *   <li>실시간 전달(STOMP)은 묶음이 커밋된 뒤 새로 저장된 알림마다 전달 전용 스레드가 한다(전송이 막혀도 저장이 밀리지 않게). 전달 큐가 차면 전달만 버린다(DB 저장이 기준). 저장·전달 실패는 던지지 않는다.</li>
  *   <li>종료 때는 웹 서버가 멈춘 뒤 큐가 빌 때까지(마지막 묶음 포함) 정해진 시간까지 기다린다. SmartLifecycle이라 DataSource가 닫히기 전에 멈춘다.</li>
  * </ul>
  * 테스트는 app.notification.batch.async=false로 호출 스레드에서 크기 1짜리 묶음으로 바로 저장해 결과를 결정적으로 검증한다.
@@ -44,7 +45,10 @@ public class NotificationBatchWriter implements SmartLifecycle {
 	private final int poolSize;
 	private final long awaitTerminationMillis;
 	private final BlockingQueue<NotificationCommand> queue;
+	private final BlockingQueue<NotificationBatchTxService.SavedNotification> pushQueue;
 	private final List<Thread> workers = new ArrayList<>();
+	private Thread pusher;
+	private final AtomicLong droppedPushes = new AtomicLong();
 	private volatile boolean accepting;
 	private volatile boolean running;
 
@@ -64,6 +68,7 @@ public class NotificationBatchWriter implements SmartLifecycle {
 		this.poolSize = Math.max(1, poolSize);
 		this.awaitTerminationMillis = TimeUnit.SECONDS.toMillis(awaitTerminationSeconds);
 		this.queue = new ArrayBlockingQueue<>(Math.max(1, queueCapacity));
+		this.pushQueue = new ArrayBlockingQueue<>(Math.max(1, queueCapacity));
 		this.accepting = true;
 	}
 
@@ -134,7 +139,30 @@ public class NotificationBatchWriter implements SmartLifecycle {
 			return;
 		}
 		for (NotificationBatchTxService.SavedNotification s : saved) {
-			notificationService.push(s.memberId(), s.notification());
+			if (!async) {
+				notificationService.push(s.memberId(), s.notification());
+			} else if (!pushQueue.offer(s) && droppedPushes.incrementAndGet() % 1000 == 1) {
+				log.warn("Notification push dropped (push queue full): total={}", droppedPushes.get());
+			}
+		}
+	}
+
+	/** 실시간 전달은 저장 워커와 다른 스레드에서 한다. STOMP 전송이 막혀도 저장이 밀리지 않게 하려는 것이다 */
+	private void pushLoop() {
+		while (true) {
+			try {
+				NotificationBatchTxService.SavedNotification next = pushQueue.poll(100, TimeUnit.MILLISECONDS);
+				if (next == null) {
+					if (!accepting && queue.isEmpty()) {
+						return;
+					}
+					continue;
+				}
+				notificationService.push(next.memberId(), next.notification());
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return;
+			}
 		}
 	}
 
@@ -162,6 +190,9 @@ public class NotificationBatchWriter implements SmartLifecycle {
 				workers.add(worker);
 				worker.start();
 			}
+			pusher = new Thread(this::pushLoop, "notify-push");
+			pusher.setDaemon(true);
+			pusher.start();
 		}
 	}
 
@@ -184,6 +215,17 @@ public class NotificationBatchWriter implements SmartLifecycle {
 			}
 		}
 		workers.clear();
+		if (pusher != null) {
+			try {
+				pusher.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			if (pusher.isAlive()) {
+				pusher.interrupt();
+			}
+			pusher = null;
+		}
 		List<NotificationCommand> left = new ArrayList<>();
 		queue.drainTo(left);
 		if (!left.isEmpty()) {
