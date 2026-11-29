@@ -182,6 +182,20 @@ app:
     trust:
       # trust.initial: 가입 시 50점 (REQ-001, REQ-054). members.trust_score DB 기본값과 같게
       initial-score: 50.0
+      # 범위 0~100 (trust.initial). 점수 = clamp(초기값 + Σdelta)
+      min-score: 0
+      max-score: 100
+      # trust.delta (REQ-054). 감점은 음수
+      review:
+        best: 2
+        good: 1
+        bad: -2
+      compliment-each: 0.5
+      compliment-max-per-review: 1.5
+      overdue-per-day: -3
+      overdue-max-per-rental: -10
+      # 제공자 사유 취소 (policies.md §2 취소 수수료 표)
+      owner-cancel: -5
     rental:
       # rental.min-days / rental.max-days: 최초 예약 일수 (REQ-013)
       min-days: 1

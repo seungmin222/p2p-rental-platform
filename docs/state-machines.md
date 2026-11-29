@@ -161,6 +161,7 @@ stateDiagram-v2
 | `SettlementSource` | `COMPLETED`(거래 완료), `CANCEL_FEE`(수수료 있는 취소) — 정산 종류(`settlements.source`) |
 | `Satisfaction` | `BAD`(별로예요), `GOOD`(좋아요), `BEST`(최고예요) |
 | `ComplimentType` | `ON_TIME`(시간 약속), `AS_DESCRIBED`(물품 상태가 설명과 같음), `CLEAN_USE`(깨끗하게 사용) … 확장 가능 |
+| `TrustScoreReason` | `REVIEW`(받은 후기), `OVERDUE`(대여자 연체, 반납 요청·미반납 신고 때), `OWNER_CANCEL`(결제 후 시작일 전 제공자 단독 취소) — `trust_score_events.reason` (REQ-054). 노쇼(062)·신고 확정(055)은 그 REQ에서 추가 |
 | `MemberStatus` | `ACTIVE`, `SUSPENDED`, `WITHDRAWN` |
 | `MemberRole` | `USER`, `ADMIN` |
 | `AuthProvider` | `LOCAL`, `KAKAO` |
