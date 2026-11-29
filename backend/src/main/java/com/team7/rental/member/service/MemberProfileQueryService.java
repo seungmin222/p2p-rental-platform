@@ -13,6 +13,7 @@ import com.team7.rental.member.repository.MemberRegionRepository;
 import com.team7.rental.member.repository.MemberRepository;
 import com.team7.rental.member.repository.RegionRepository;
 import com.team7.rental.rental.service.RentalCountReader;
+import com.team7.rental.review.service.ComplimentCountReader;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,9 +30,10 @@ public class MemberProfileQueryService {
 	private final MemberRegionRepository memberRegionRepository;
 	private final RegionRepository regionRepository;
 	private final RentalCountReader rentalCountReader;
+	private final ComplimentCountReader complimentCountReader;
 
 	/**
-	 * 비회원도 본다. 쿼리는 회원 1 + 대표 동네 1 + 동네 1 + 거래 횟수 2 = 5개(대표 동네가 없으면 4개, 탈퇴 회원이면 1개).
+	 * 비회원도 본다. 쿼리는 회원 1 + 대표 동네 1 + 동네 1 + 거래 횟수 2 + 칭찬 횟수 1 = 6개(대표 동네가 없으면 5개, 탈퇴 회원이면 1개).
 	 *
 	 * @param viewerId 조회하는 회원(비회원이면 null). 차단 관계 처리(REQ-056)를 붙일 자리이고 지금은 쓰지 않는다
 	 * @throws BusinessException MEMBER_NOT_FOUND
@@ -47,6 +49,7 @@ public class MemberProfileQueryService {
 			.map(Region::getName)
 			.orElse(null);
 		return new MemberProfileResponse(member.getId(), member.getNickname(), member.getProfileImageUrl(), regionName,
-			member.getCreatedAt(), rentalCountReader.countCompleted(memberId), false);
+			member.getCreatedAt(), rentalCountReader.countCompleted(memberId), member.getTrustScore(),
+			complimentCountReader.countReceived(memberId), false);
 	}
 }

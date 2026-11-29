@@ -77,7 +77,8 @@ public class MemberQueryService {
 			.flatMap(mr -> regionRepository.findById(mr.getRegionId()))
 			.map(com.team7.rental.member.entity.Region::getName).orElse(null);
 		return new com.team7.rental.member.dto.MemberPublicSummary(member.getId(), member.getNickname(),
-			member.getProfileImageUrl(), regionName, member.getStatus() == MemberStatus.WITHDRAWN);
+			member.getProfileImageUrl(), regionName, member.getTrustScore(),
+			member.getStatus() == MemberStatus.WITHDRAWN);
 	}
 
 	/**
@@ -100,7 +101,7 @@ public class MemberQueryService {
 		return memberRepository.findAllById(memberIds).stream()
 			.collect(Collectors.toMap(Member::getId, member -> new com.team7.rental.member.dto.MemberPublicSummary(
 				member.getId(), member.getNickname(), member.getProfileImageUrl(),
-				regionNames.get(primaryRegionIds.get(member.getId())),
+				regionNames.get(primaryRegionIds.get(member.getId())), member.getTrustScore(),
 				member.getStatus() == MemberStatus.WITHDRAWN)));
 	}
 

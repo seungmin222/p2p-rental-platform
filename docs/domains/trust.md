@@ -1,6 +1,6 @@
 # 후기·신뢰 점수·신고·차단·페널티 (trust)
 
-담당: 신수정(B) · 화면: SCR-13, 14 · 엔티티: reviews, review_compliments, reports, blocks, trust_score_events(제안)
+담당: 신수정(B) · 화면: SCR-13, 14 · 엔티티: reviews, review_compliments, reports, blocks, trust_score_events
 
 ## REQ-034 거래 후기 [2 필수]
 `POST /api/rentals/{rentalId}/reviews { satisfaction, compliments[], content? }`

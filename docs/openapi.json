@@ -9875,6 +9875,26 @@
           }
         }
       },
+      "ComplimentCountResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "이 항목을 받은 후기 수",
+            "example": 3
+          },
+          "type": {
+            "type": "string",
+            "description": "칭찬 항목",
+            "enum": [
+              "ON_TIME",
+              "AS_DESCRIBED",
+              "CLEAN_USE"
+            ]
+          }
+        }
+      },
       "CursorResponseChatMessageResponse": {
         "type": "object",
         "properties": {
@@ -10849,6 +10869,13 @@
             "description": "거래 횟수 \u003d 대여자·제공자로 거래 완료(COMPLETED)된 대여 수. 탈퇴 회원이면 null",
             "example": 12
           },
+          "complimentCounts": {
+            "type": "array",
+            "description": "받은 칭찬 항목별 횟수 (REQ-054). 모든 항목을 항목 순서로, 받은 적 없으면 0. 탈퇴 회원이면 null",
+            "items": {
+              "$ref": "#/components/schemas/ComplimentCountResponse"
+            }
+          },
           "isWithdrawn": {
             "type": "boolean",
             "description": "탈퇴(WITHDRAWN) 회원이면 true → \"탈퇴한 사용자\" 표시, 상세 비공개"
@@ -10879,6 +10906,11 @@
             "type": "string",
             "description": "대표 동네 이름. 동네가 없거나 탈퇴 회원이면 null",
             "example": "송도1동"
+          },
+          "trustScore": {
+            "type": "number",
+            "description": "신뢰 점수 (REQ-054). 0~100, 0.5 단위, 가입 시 50.0. 탈퇴 회원이면 null",
+            "example": 52.5
           }
         }
       },
@@ -11229,6 +11261,11 @@
             "type": "string",
             "description": "제공자의 대표 동네 이름. 없으면 null",
             "example": "송도1동"
+          },
+          "trustScore": {
+            "type": "number",
+            "description": "제공자 신뢰 점수 (REQ-054). 0~100, 0.5 단위, 가입 시 50.0",
+            "example": 52.5
           }
         }
       },

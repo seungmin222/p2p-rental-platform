@@ -19,3 +19,7 @@
   - 위치: RentalInspectionTxService#recordOverdueTrustScore, RentalInspectionTxService#requestReturn, RentalInspectionTxService#reportLost, TrustScoreCalculator#overdueDelta, TrustScoreService#recordOverdue
 - **D-trust-score-08** [에이전트] 제공자 사유 취소 −5는 결제 후(RESERVED) 제공자 단독 취소에만 준다. 결제 대기 중 취소는 확정된 예약이 아니고(policies.md §2 "결제 대기 중 (누구든)" 행), 062가 대여자 사유 취소에서 결제 대기 취소를 빼는 것과 맞춘다. 양측 동의 취소·인계 없음 자동 취소는 한쪽 탓으로 정할 수 없어 반영하지 않는다(인계 없음의 탓 판정은 062).
   - 위치: RentalCancelTxService#cancel
+
+## 표시
+- **D-trust-score-09** [에이전트] 점수는 사용자 프로필(`trustScore`, `complimentCounts`)과 물품 상세 제공자 요약(`owner.trustScore`)에 붙이고, 칭찬 횟수는 받은 적 없는 항목도 0으로 모든 항목을 항목 순서대로 준다. member.md REQ-021·item.md REQ-011이 "054 구현 시"로 남겨 둔 자리가 이 둘이고, 항목이 빠지지 않아야 프론트가 고정된 칩 목록을 그릴 수 있어서다. 프론트 SCR-13 표시는 별도 프론트 브랜치다.
+  - 위치: MemberProfileQueryService#getProfile, ComplimentCountReader#countReceived, MemberQueryService#getPublicSummary, ItemQueryService#getDetail
