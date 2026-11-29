@@ -159,7 +159,7 @@ public class ItemQueryService {
 			item.getPricePerDay(), item.getDeposit(), regionName, item.getAddress(), item.getLatitude(),
 			item.getLongitude(), item.getStatus(), item.getBumpedAt(), viewCount, item.getWishCount(),
 			item.getChatCount(), new ItemDetailResponse.Owner(owner.memberId(), owner.nickname(),
-				owner.profileImageUrl(), owner.regionName()),
+				owner.profileImageUrl(), owner.regionName(), owner.trustScore()),
 			isOwner, isWished);
 	}
 

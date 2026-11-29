@@ -46,6 +46,7 @@ public class RentalCancelTxService {
 	private final CancelFeeCalculator cancelFeeCalculator;
 	private final RentalSettlementPort rentalSettlementPort;
 	private final RentalRefundPort rentalRefundPort;
+	private final RentalTrustScorePort rentalTrustScorePort;
 	private final RentalNotificationPublisher rentalNotificationPublisher;
 	private final PolicyProperties policyProperties;
 	private final Clock clock;
@@ -75,6 +76,10 @@ public class RentalCancelTxService {
 			: RentalStatusHistory.cancelReasonOf(request.reason(), request.normalizedReasonText());
 		cancel(rental, memberId, memberId, type, request.reason(), request.normalizedReasonText(), cancelFee,
 			previousRentalOverdue, historyReason, now);
+		// 제공자 사유 취소는 결제 후(RESERVED) 취소만 신뢰 점수에 반영한다(REQ-054). 결제 대기 취소는 확정된 예약이 아니어서 뺀다
+		if (type == CancelType.OWNER && wasReserved) {
+			rentalTrustScorePort.recordOwnerCancel(rentalId, memberId);
+		}
 		// 결제 대기 취소는 아직 확정된 예약이 아니라 알리지 않는다
 		if (wasReserved) {
 			rentalNotificationPublisher.toCounterpart(rental, memberId, Type.RESERVATION_CANCELED,

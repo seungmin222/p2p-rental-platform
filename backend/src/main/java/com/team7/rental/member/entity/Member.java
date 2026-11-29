@@ -43,7 +43,7 @@ public class Member extends BaseTimeEntity {
 	@Column(nullable = false, length = 30)
 	private AuthProvider provider;
 
-	/** 집계 캐시. 갱신은 REQ-054(3순위) 구현 시 */
+	/** 집계 캐시 = clamp(초기값 + trust_score_events delta 합) (REQ-054). 갱신은 {@link #changeTrustScore}만 */
 	@Column(nullable = false, precision = 4, scale = 1)
 	private BigDecimal trustScore;
 
@@ -81,6 +81,11 @@ public class Member extends BaseTimeEntity {
 		if (imageUrl != null) {
 			this.profileImageUrl = imageUrl;
 		}
+	}
+
+	/** 신뢰 점수 캐시 갱신 (REQ-054). 계산(범위 클램프 포함)은 호출하는 쪽(TrustScoreService)이 한다 */
+	public void changeTrustScore(BigDecimal trustScore) {
+		this.trustScore = trustScore;
 	}
 
 	public void changePassword(String encodedPassword) {

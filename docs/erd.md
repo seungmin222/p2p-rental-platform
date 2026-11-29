@@ -29,6 +29,7 @@ Flyway 번호의 단일 기준이다. 마이그레이션을 만드는 브랜치�
 | V21 | `V21__create_item_view_logs.sql` | `feat/item-wish-recent` | 머지 |
 | V22 | `V22__add_listing_indexes_to_items.sql` | `chore/query-index-experiment` | 머지 |
 | V23 | `V23__add_answer_to_inquiries.sql` | `feat/admin-process` | 머지 |
+| V24 | `V24__create_trust_score_events.sql` | `feat/trust-score` | 머지 |
 
 ## 규칙
 
@@ -77,7 +78,7 @@ erDiagram
 | nickname | VARCHAR(10) | UK |
 | profile_image_url | VARCHAR(500) | |
 | provider | VARCHAR(30) | `LOCAL`/`KAKAO` |
-| trust_score | DECIMAL(4,1) | 기본 50.0 (0.5 단위 가산이 있어 정수 불가). 갱신은 [3] |
+| trust_score | DECIMAL(4,1) | 기본 50.0 (0.5 단위 가산이 있어 정수 불가). clamp(50 + `trust_score_events` delta 합, 0~100) 캐시. 기록과 같은 트랜잭션에서 회원 행 락 안에서 갱신(REQ-054) |
 | role | VARCHAR(30) | `USER`/`ADMIN` |
 | status | VARCHAR(30) | `ACTIVE`/`SUSPENDED`/`WITHDRAWN` |
 
@@ -210,7 +211,7 @@ erDiagram
 **review_compliments** — review_id, type · PK(review_id, type). 후기와 함께 한 번만 저장하는 값 컬렉션이라 시각 컬럼이 없다(예외)
 **reports** [3] — id, reporter_id, target_type(ITEM/MEMBER/CHAT), target_id, reason, status
 **blocks** [3] — blocker_id, blocked_id, UK
-**trust_score_events** (구현 제안) [3] — member_id, reason, delta, source_id — 점수 재계산·감사용
+**trust_score_events** [3] — id, member_id FK→members, reason VARCHAR(30)(`TrustScoreReason`), delta DECIMAL(4,1), source_id(REVIEW면 reviews.id, 그 밖에는 rentals.id), created_at, updated_at · UK(member_id, reason, source_id) 같은 사건 1회 반영(회원별 합계도 이 인덱스 앞부분을 쓴다) — 점수 재계산·감사용, 쌓기만 하고 고치지 않는다 — 생성됨(`V24`, REQ-054)
 
 ## 관리·기타 [3]
 

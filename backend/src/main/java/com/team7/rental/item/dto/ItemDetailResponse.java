@@ -1,5 +1,6 @@
 package com.team7.rental.item.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -92,6 +93,9 @@ public record ItemDetailResponse(
 		String profileImageUrl,
 
 		@Schema(description = "제공자의 대표 동네 이름. 없으면 null", example = "송도1동")
-		String regionName) {
+		String regionName,
+
+		@Schema(description = "제공자 신뢰 점수 (REQ-054). 0~100, 0.5 단위, 가입 시 50.0", example = "52.5")
+		BigDecimal trustScore) {
 	}
 }

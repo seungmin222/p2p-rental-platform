@@ -22,7 +22,7 @@ import com.team7.rental.review.repository.ReviewRepository;
 
 import lombok.RequiredArgsConstructor;
 
-/** 후기 가드 확인과 저장 (REQ-034). {@link ReviewService}만 부른다 */
+/** 후기 가드 확인과 저장 (REQ-034), 받은 회원의 신뢰 점수 반영 (REQ-054). {@link ReviewService}만 부른다 */
 @Service
 @RequiredArgsConstructor
 public class ReviewTxService {
@@ -30,6 +30,7 @@ public class ReviewTxService {
 	private final ReviewRepository reviewRepository;
 	private final RentalParticipantReader rentalParticipantReader;
 	private final ApplicationEventPublisher eventPublisher;
+	private final TrustScoreService trustScoreService;
 	private final PolicyProperties policyProperties;
 	private final Clock clock;
 
@@ -56,6 +57,8 @@ public class ReviewTxService {
 		Long targetId = rental.counterpartOf(memberId);
 		Review review = reviewRepository.saveAndFlush(
 			Review.write(rentalId, memberId, targetId, satisfaction, compliments, content));
+		// 받은 회원의 신뢰 점수 반영(REQ-054). 같은 트랜잭션이라 후기와 함께 커밋·롤백된다
+		trustScoreService.recordReview(review);
 		eventPublisher.publishEvent(new ReviewWrittenEvent(review.getId(), rentalId, memberId, targetId));
 		return ReviewResponse.of(review);
 	}

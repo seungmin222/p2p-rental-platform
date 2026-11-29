@@ -26,7 +26,7 @@
 | 1 | PATCH | /api/members/me/regions/{id}/primary | 대표 동네 설정 | O | 004 |
 | 1 | DELETE | /api/members/me/regions/{id} | 동네 삭제 | O | 004 |
 | 3 | PATCH | /api/members/me/regions/{id}/range | 범위 설정 | O | 042 |
-| 2 | GET | /api/members/{id} | 사용자 프로필(거래 횟수 포함, 탈퇴 회원은 isWithdrawn만) | X | 021 |
+| 2 | GET | /api/members/{id} | 사용자 프로필(거래 횟수, 신뢰 점수·칭찬 항목별 횟수[054] 포함, 탈퇴 회원은 isWithdrawn만) | X | 021, 054 |
 | 2 | GET | /api/members/{id}/reviews?page= | 받은 후기(최신순, 작성자 역할 writerRole) | X | 021, 034 |
 | 2 | GET | /api/members/{id}/items?page= | 등록 물품(AVAILABLE, bumpedAt 내림차순, 탈퇴 회원은 빈 목록) | X | 021 |
 | 2 | POST | /api/auth/password-reset | 재설정 메일(가입 여부와 무관하게 같은 응답, 백그라운드 발송) | X | 036 |
@@ -47,7 +47,7 @@
 | 1 | DELETE | /api/items/{itemId} | 소프트 삭제 | O | 008 |
 | 1 | GET | /api/items/feed?regionId=&range=&categoryId=&cursor= | 동네 피드 (regionId 생략 시 로그인 회원 대표 동네) | 옵션 | 009 |
 | 1 | GET | /api/items?regionId=&range=&keyword=&categoryId=&minPrice=&maxPrice=&startDate=&endDate=&availableOnly=&sort=&page= | 검색 | 옵션 | 010 |
-| 1 | GET | /api/items/{itemId} | 상세 | 옵션 | 011 |
+| 1 | GET | /api/items/{itemId} | 상세 (제공자 신뢰 점수[054] 포함) | 옵션 | 011, 054 |
 | 1 | GET | /api/items/{itemId}/calendar?month=YYYY-MM | 대여 캘린더 | X | 012 |
 | 1 | GET | /api/members/me/items/{itemId} | 수정 화면 조회 (소유자 전용, itemPrice 포함) | O | 007 |
 | 2 | POST | /api/items/{itemId}/wishes | 관심 추가 | O | 022 |

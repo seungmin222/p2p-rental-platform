@@ -174,11 +174,46 @@ public record PolicyProperties(
 	}
 
 	/**
+	 * 신뢰 점수 (trust.initial·trust.delta, REQ-054). 점수 = clamp(initialScore + Σdelta, minScore, maxScore). 감점 값은 음수로 둔다.
+	 *
 	 * @param initialScore 가입 시 신뢰 점수 (trust.initial)
+	 * @param minScore 범위 하한 (trust.initial 범위 0)
+	 * @param maxScore 범위 상한 (trust.initial 범위 100)
+	 * @param review 후기 만족도별 가감 (trust.delta 후기)
+	 * @param complimentEach 칭찬 1개당 가산 (trust.delta 칭찬)
+	 * @param complimentMaxPerReview 후기 하나의 칭찬 가산 상한
+	 * @param overduePerDay 연체 1일당 감점 (trust.delta 연체)
+	 * @param overdueMaxPerRental 연체 건당 감점 하한(가장 큰 감점)
+	 * @param ownerCancel 제공자 사유 취소 감점 (policies.md §2 취소 수수료 표)
 	 */
 	public record Trust(
 		@NotNull
-		BigDecimal initialScore) {
+		BigDecimal initialScore,
+		@NotNull
+		BigDecimal minScore,
+		@NotNull
+		BigDecimal maxScore,
+		@Valid @NotNull
+		Review review,
+		@NotNull
+		BigDecimal complimentEach,
+		@NotNull
+		BigDecimal complimentMaxPerReview,
+		@NotNull
+		BigDecimal overduePerDay,
+		@NotNull
+		BigDecimal overdueMaxPerRental,
+		@NotNull
+		BigDecimal ownerCancel) {
+
+		public record Review(
+			@NotNull
+			BigDecimal best,
+			@NotNull
+			BigDecimal good,
+			@NotNull
+			BigDecimal bad) {
+		}
 	}
 
 	/**

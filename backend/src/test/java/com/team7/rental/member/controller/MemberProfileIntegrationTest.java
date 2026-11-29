@@ -209,14 +209,14 @@ class MemberProfileIntegrationTest extends IntegrationTestSupport {
 	}
 
 	@Test
-	@DisplayName("쿼리 수: 프로필은 5개(대표 동네가 없으면 4개, 탈퇴 회원이면 1개)")
+	@DisplayName("쿼리 수: 프로필은 6개(칭찬 횟수 포함, 대표 동네가 없으면 5개, 탈퇴 회원이면 1개)")
 	void profileQueryCount() throws Exception {
 		Member noRegion = fixture.createMember();
 		Member withdrawn = fixture.createMember();
 		jdbcTemplate.update("UPDATE members SET status = 'WITHDRAWN' WHERE id = ?", withdrawn.getId());
 
-		assertThat(countQueries(get("/api/members/{id}", owner.member().getId()))).isEqualTo(5);
-		assertThat(countQueries(get("/api/members/{id}", noRegion.getId()))).isEqualTo(4);
+		assertThat(countQueries(get("/api/members/{id}", owner.member().getId()))).isEqualTo(6);
+		assertThat(countQueries(get("/api/members/{id}", noRegion.getId()))).isEqualTo(5);
 		assertThat(countQueries(get("/api/members/{id}", withdrawn.getId()))).isEqualTo(1);
 	}
 

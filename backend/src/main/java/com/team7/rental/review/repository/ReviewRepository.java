@@ -28,4 +28,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 	@Query("select r.id, c from Review r join r.compliments c where r.id in :reviewIds")
 	List<Object[]> findCompliments(@Param("reviewIds")
 	Collection<Long> reviewIds);
+
+	/** @return [ComplimentType, 그 항목을 받은 후기 수] 행. 받은 적 없는 항목은 행이 없다 (REQ-054) */
+	@Query("select c, count(r) from Review r join r.compliments c where r.targetId = :targetId group by c")
+	List<Object[]> countComplimentsByTarget(@Param("targetId")
+	Long targetId);
 }
