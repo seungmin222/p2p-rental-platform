@@ -65,6 +65,8 @@
 | `fix/notification-async-listener` | 부하 테스트에서 찾은 커넥션 풀 교착 수정: 알림 저장 AFTER_COMMIT 리스너(대여·후기)를 전용 실행기에서 실행, 작은 풀 회귀 테스트, 같은 k6 명령으로 "개선 후" 측정 (API 변경·Hikari 풀 크기 조정 제외) | A |
 | `chore/concurrency-lock-experiment` | 예약(013) 동시성 비교(architecture §8-1): 격리 수준 RC·RR × {락 없음·낙관적(물품 version)·비관적(물품 행·활성 대여 범위)·Redisson·`rental_dates` UK·Redisson+UK}, load-test 환경 + k6, 실험 전략은 프로퍼티로만 켬(`global/lock/experiment/`), 결과 `docs/experiments/concurrency.md` (기본 전략 변경·연장 경로·장애 주입·운영 측정 제외) | A |
 | `chore/concurrency-lock-combo` | 예약(013) 동시성 추가 비교(architecture §8-1): READ COMMITTED에서 Redisson + 2차 방어 조합 RO(Redisson 안 낙관적 version)·RP1(Redisson 안 물품 행 `FOR UPDATE`), 같은 세션 기준선 RC-P1·RC-R 재측정. 실험 모드만 추가(`global/lock/experiment/`), 결과 `docs/experiments/concurrency.md` (장애 주입·RR·기본 전략 변경·운영 Flyway·연장 경로 제외) | A |
+| `chore/query-index-experiment` | 피드(009)·검색(010) 조회 인덱스 비교: 피드 F0~F4(단일·복합·위경도 포함·SPATIAL), 검색 S0~S2(LIKE·복합 B-tree·FULLTEXT ngram), 물품 3만·30만, 버퍼 풀 128MB·768MB, 채택안 마이그레이션 V22. 결과 `docs/experiments/query-index.md` (Redis 캐시·Geohash·개수 쿼리 상한 제외) | A |
+| `chore/query-index-single` | 조회 인덱스 비교를 단건 쿼리 기준으로 재측정: 피드 F0~F3·검색 S0~S2(S2는 F3와 함께) × 3만·30만 × 버퍼 풀 128MB·768MB, 콜드 1회·웜 반복·EXPLAIN ANALYZE, 검색 요청 단위(목록+개수) 합계. 도구 `scripts/load/query-index/`, 결과 `docs/experiments/query-index.md` "결과: 단건 조회" (k6 재측정·F4·개수 쿼리 상한·캐시·앱 코드·Flyway 변경 제외) | A |
 
 `feat/payment-deposit`(049 + 관리자 보증금 확정 API) · `feat/rental-overdue`(023·031) · `feat/chat-core`(026·027) · `feat/chat-list`(028·029) · `feat/notification`(032) · `feat/review`(034) · `feat/rental-extension`(038) · `feat/payment-settlement`(039·033) · `feat/ai-compare`(040) · `feat/member-extra`(021·036·037) · `feat/item-wish-recent`(022·035) · 프론트 `feat/fe-*`
 
