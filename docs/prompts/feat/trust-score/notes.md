@@ -1,5 +1,11 @@
 # feat/trust-score 결정 기록 (REQ-054 신뢰 점수)
 
+## 요약
+- API: `GET /api/members/{id}` 응답에 `trustScore`·`complimentCounts`, `GET /api/items/{itemId}`의 `owner.trustScore` 추가. Flyway `V24__create_trust_score_events.sql`. 정책 `app.policy.trust.*`.
+- 반영 시점: 후기 저장(받은 회원), 반납 요청·미반납 신고(대여자 연체 일수), 결제 후 제공자 단독 취소. 모두 원래 트랜잭션 안에서 `TrustScoreService`가 회원 행 락 → 기록 → 합계로 점수를 다시 계산한다.
+- 주요 파일: `review/service/TrustScoreService`·`TrustScoreCalculator`·`RentalTrustScoreAdapter`·`ComplimentCountReader`, `rental/service/RentalTrustScorePort`, `member/service/MemberTrustScoreWriter`, `review/entity/TrustScoreEvent`·`TrustScoreReason`, 테스트 `TrustScoreIntegrationTest`·`TrustScoreCalculatorTest`.
+- 남은 일: 노쇼(062)·신고 확정(055)은 그 REQ에서 `TrustScoreReason`·정책 키 추가. 프론트 SCR-13 신뢰 점수·칭찬 횟수 표시, 물품 상세 제공자 점수 표시.
+
 ## 점수 계산·기록
 - **D-trust-score-01** [에이전트] 점수는 clamp(50 + 전체 delta 합, 0~100)로 합계를 한 번 자르고, 기록마다 잘라 누적하지 않는다. trust.md "초기값 + Σdelta (범위 클램프)"를 글자 그대로 따라야 기록만으로 같은 점수를 다시 계산할 수 있어서다. 그래서 상한에 닿은 뒤의 감점은 넘친 가산부터 상쇄한다.
   - 위치: TrustScoreCalculator#score
