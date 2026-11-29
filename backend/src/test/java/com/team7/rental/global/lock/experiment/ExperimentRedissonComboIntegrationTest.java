@@ -45,7 +45,7 @@ import com.team7.rental.support.IntegrationTestSupport;
 
 /**
  * Redisson + 2차 방어 조합(REDISSON_OPTIMISTIC·REDISSON_PESSIMISTIC_ITEM)의 전제 확인(docs/experiments/concurrency.md).
- * ① 락 획득 → 트랜잭션 시작 → 커밋 → 락 해제 순서. ② 같은 기간 동시 예약이 1건만 성공하고, 락이 줄을 세우므로 version 충돌·교착
+ * ① 락 획득 → 트랜잭션 시작 → 커밋(또는 롤백) → 락 해제 순서. ② 같은 기간 동시 예약이 1건만 성공하고, 락이 줄을 세우므로 version 충돌·교착
  * (COMMON_CONCURRENT_UPDATE)이 없다.
  * <p>
  * 실험 프로퍼티로 컨텍스트를 새로 띄우지 않으려고, 기본 컨텍스트의 빈으로 실험 전략과 RentalService를 직접 만든다. OPTIMISTIC 계열이
@@ -107,7 +107,9 @@ class ExperimentRedissonComboIntegrationTest extends IntegrationTestSupport {
 
 	@AfterEach
 	void dropItemVersionColumn() {
-		jdbcTemplate.execute("ALTER TABLE items DROP COLUMN version");
+		if (itemVersionColumnExists()) {
+			jdbcTemplate.execute("ALTER TABLE items DROP COLUMN version");
+		}
 	}
 
 	@ParameterizedTest
@@ -136,6 +138,35 @@ class ExperimentRedissonComboIntegrationTest extends IntegrationTestSupport {
 		// then
 		assertThat(committed).isTrue();
 		assertThat(lockedAtCommit).isTrue();
+		assertThat(itemLocked()).isFalse();
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = ExperimentLockMode.class, names = {"REDISSON_OPTIMISTIC", "REDISSON_PESSIMISTIC_ITEM"})
+	@DisplayName("작업이 예외를 던지면 롤백이 끝날 때까지 락을 쥐고 있다가, 끝난 뒤에 락이 풀린다")
+	void lockWrapsRollback(ExperimentLockMode mode) {
+		// given
+		ExperimentRentalLockStrategy strategy = strategy(mode);
+		AtomicBoolean lockedAtRollback = new AtomicBoolean(false);
+		AtomicBoolean rolledBack = new AtomicBoolean(false);
+		IllegalStateException failure = new IllegalStateException("task failed");
+
+		// when
+		Throwable thrown = catchThrowable(() -> strategy.executeWithItemLock(item.getId(), () -> {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCompletion(int status) {
+					rolledBack.set(status == STATUS_ROLLED_BACK);
+					lockedAtRollback.set(itemLocked());
+				}
+			});
+			throw failure;
+		}));
+
+		// then
+		assertThat(thrown).isSameAs(failure);
+		assertThat(rolledBack).isTrue();
+		assertThat(lockedAtRollback).isTrue();
 		assertThat(itemLocked()).isFalse();
 	}
 
@@ -205,12 +236,16 @@ class ExperimentRedissonComboIntegrationTest extends IntegrationTestSupport {
 	}
 
 	private void addItemVersionColumn() {
-		Integer exists = jdbcTemplate.queryForObject(
+		if (!itemVersionColumnExists()) {
+			jdbcTemplate.execute("ALTER TABLE items ADD COLUMN version BIGINT NOT NULL DEFAULT 0");
+		}
+	}
+
+	private boolean itemVersionColumnExists() {
+		Integer count = jdbcTemplate.queryForObject(
 			"SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'items'"
 				+ " AND COLUMN_NAME = 'version'",
 			Integer.class);
-		if (exists == 0) {
-			jdbcTemplate.execute("ALTER TABLE items ADD COLUMN version BIGINT NOT NULL DEFAULT 0");
-		}
+		return count != null && count > 0;
 	}
 }

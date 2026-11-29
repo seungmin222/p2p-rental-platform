@@ -36,7 +36,8 @@ for i in $(seq 1 90); do
 done
 [ "$n" -ge 2 ] || { echo "backend did not start"; exit 1; }
 docker compose "${BASE[@]}" restart nginx >/dev/null
-docker compose "${BASE[@]}" logs --since "$since" backend1 | grep -m1 "Experiment rental lock strategy" || echo "default strategy (no experiment bean)"
+strategy_line=$(docker compose "${BASE[@]}" logs --since "$since" backend1 | grep -m1 "Experiment rental lock strategy" || true)
+echo "${strategy_line:-default strategy (no experiment bean)}" | tee -a "$LOG"
 
 for s in "${SCENARIOS[@]}"; do
 	{
