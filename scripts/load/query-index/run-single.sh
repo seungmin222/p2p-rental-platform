@@ -4,6 +4,7 @@
 #   scripts/load/query-index/run-single.sh <data> <state> [bp...]   # 예: run-single.sh 300k V22 128 768
 #   scripts/load/query-index/run-single.sh shrink30k                 # 30만 시드를 3만 시드와 같은 행(id 1..30000)으로 줄인다
 #   scripts/load/query-index/run-single.sh set <state>                # 인덱스만 state로 맞춘다(측정 없음)
+#   scripts/load/query-index/run-single.sh clean-rentals             # 앞선 시나리오가 남긴 대여(id > 100000)를 지운다
 #   scripts/load/query-index/run-single.sh reset                     # 이 스크립트가 SET PERSIST한 서버 변수를 되돌린다
 # state: V22(F3+FULLTEXT, 피드 F3·검색 S2+F3) | F2S0(F2, 피드 F2·검색 S0) | S1(F2+(status,lat,lng), 검색) | F0(피드 인덱스 없음) | F1((status), 피드)
 # 순서: 인덱스를 state로 맞춤 → ANALYZE TABLE items → 버퍼 풀 크기마다 [측정 단위마다 mysql 재시작 후 콜드 1회] → 웜 반복 → EXPLAIN ANALYZE
@@ -95,6 +96,10 @@ set)
 	set_state "${2:?state}"
 	exit 0
 	;;
+clean-rentals)
+	sql -e "DELETE FROM rentals WHERE id > 100000"
+	exit 0
+	;;
 reset)
 	sql -e "RESET PERSIST IF EXISTS innodb_buffer_pool_dump_at_shutdown; RESET PERSIST IF EXISTS innodb_buffer_pool_size;"
 	"${DC[@]}" restart mysql >/dev/null 2>&1
@@ -118,6 +123,8 @@ S1) UNITS=("${SEARCH[@]}") ;;
 *) UNITS=("${FEED[@]}") ;;
 esac
 
+flush=$(sql -e "SELECT @@innodb_flush_method")
+echo "innodb_flush_method=$flush" | tee "$OUT/settings.txt"
 count=$(sql -e "SELECT COUNT(*) FROM items")
 echo "[$(date +%T)] $DATA($count) $STATE 인덱스 맞춤"
 set_state "$STATE"
