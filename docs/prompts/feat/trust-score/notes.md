@@ -29,3 +29,4 @@
 ## 표시
 - **D-trust-score-09** [에이전트] 점수는 사용자 프로필(`trustScore`, `complimentCounts`)과 물품 상세 제공자 요약(`owner.trustScore`)에 붙이고, 칭찬 횟수는 받은 적 없는 항목도 0으로 모든 항목을 항목 순서대로 준다. member.md REQ-021·item.md REQ-011이 "054 구현 시"로 남겨 둔 자리가 이 둘이고, 항목이 빠지지 않아야 프론트가 고정된 칩 목록을 그릴 수 있어서다. 프론트 SCR-13 표시는 별도 프론트 브랜치다.
   - 위치: MemberProfileQueryService#getProfile, ComplimentCountReader#countReceived, MemberQueryService#getPublicSummary, ItemQueryService#getDetail
+- **D-trust-score-10** [에이전트] 이 브랜치 전에 쓰인 후기·연체·취소는 소급 반영하지 않고 기존 회원 점수는 50.0에서 시작한다. 운영 전이라 쌓인 실데이터가 없고, 소급 마이그레이션은 정책 값(yml)을 SQL에 다시 적어야 해 값이 두 곳에 생겨서다.
