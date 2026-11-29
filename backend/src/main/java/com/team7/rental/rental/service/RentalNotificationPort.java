@@ -58,6 +58,12 @@ public interface RentalNotificationPort {
 	 */
 	void send(Long memberId, Type type, TargetType targetType, Long targetId, String eventId);
 
+	/**
+	 * {@link #send}와 계약은 같지만 바로 저장하지 않고 알림 저장 큐에 맡긴다(모아서 한 번에 저장, REQ-032). 큐가 넘치면 버린다.
+	 * 커밋 뒤 리스너({@link RentalNotificationEventListener})가 요청 스레드에서 부르는 경로이고, 서비스·배치는 {@link #send}를 쓴다.
+	 */
+	void enqueue(Long memberId, Type type, TargetType targetType, Long targetId, String eventId);
+
 	/** 연체 알림 키 {@code OVERDUE:{rentalId}}. 매시 재검사에도 1회만 (notification.md REQ-031) */
 	static String overdueEventId(Long rentalId) {
 		return Type.OVERDUE.name() + ":" + rentalId;

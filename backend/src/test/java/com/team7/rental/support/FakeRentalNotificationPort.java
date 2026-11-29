@@ -42,6 +42,17 @@ public class FakeRentalNotificationPort implements RentalNotificationPort {
 		delegate.send(memberId, type, targetType, targetId, eventId);
 	}
 
+	@Override
+	public void enqueue(Long memberId, Type type, TargetType targetType, Long targetId, String eventId) {
+		synchronized (this) {
+			if (failingTargetIds.contains(targetId)) {
+				throw new IllegalStateException("Injected notification failure: targetId=" + targetId);
+			}
+			sent.add(new Sent(memberId, type, targetType, targetId, eventId));
+		}
+		delegate.enqueue(memberId, type, targetType, targetId, eventId);
+	}
+
 	public synchronized List<Sent> sent() {
 		return List.copyOf(sent);
 	}

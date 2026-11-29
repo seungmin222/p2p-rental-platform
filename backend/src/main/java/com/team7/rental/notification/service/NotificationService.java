@@ -74,7 +74,7 @@ public class NotificationService {
 	/**
 	 * 알림 설정(REQ-053, 3순위) 자리. 구현 전에는 모든 종류를 보낸다. 053 구현 때 notification_settings에서 수신 거부한 종류면 false를 돌려준다.
 	 */
-	private boolean isEnabled(Long memberId, NotificationType type) {
+	boolean isEnabled(Long memberId, NotificationType type) {
 		return true;
 	}
 
@@ -86,7 +86,7 @@ public class NotificationService {
 		}
 	}
 
-	private void push(Long memberId, NotificationResponse notification) {
+	void push(Long memberId, NotificationResponse notification) {
 		try {
 			notificationPushPort.push(memberId, notification);
 		} catch (RuntimeException e) {
