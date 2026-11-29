@@ -135,8 +135,8 @@ cd frontend && npm run format && npm run lint && npm run build
 2026-11-28 이후 새로 쓰거나 고치는 notes.md에 적용한다. 예전 notes.md는 고칠 때만 형식을 맞춘다. CI `Traceability`가 PR마다 검사한다.
 
 - 결정을 기록·수정할 때, 결정에서 나온 커밋을 만들 때, 기존 결정과 어긋나는 지시를 받았을 때는 `traceability:decision-records` 스킬을 먼저 읽고 따른다.
-- 결정 항목: `- **D-<폴더이름>-NN** [사용자|에이전트] 결정. 까닭.` / 커밋: `Decision: D-…` 트레일러.
-- `[사용자]` 결정은 사용자 승인 없이 번복하지 않는다.
+- 결정 항목: `- **D-<폴더이름>-NN** [사용자|에이전트] 결정. 까닭.` + 코드를 쓴 결정은 하위 항목 `  - 위치: 클래스#메서드, …`(그 결정을 구현한 곳) / 커밋: 그 커밋이 구현한 결정만 `Decision: D-…` 트레일러.
+- `[사용자]` 결정은 사용자 승인 없이 번복하지 않고, 번복 표시에 승인 근거를 남긴다: `(번복 YYYY-MM-DD [사용자] 까닭, 승인: <결정 카드·메시지 링크>)`.
 - 리뷰(`/check-spec`)에서 `/traceability:check-reversal`을, PR 생성(`/finish-work`)에서 `/traceability:pr-decisions`를 함께 실행한다.
 
 ## 팀
