@@ -112,14 +112,14 @@ app:
     from: ${MAIL_FROM:no-reply@rental.local}
     async: true
   # 알림 저장 AFTER_COMMIT 리스너가 맡긴 알림을 모아 저장하는 큐·워커 (NotificationBatchWriter). 정책 수치가 아니라 운영 튜닝 값이다(docs/experiments/load-test.md).
-  # 워커가 큐에서 최대 size건 또는 max-wait-ms 중 먼저 오는 기준으로 꺼내 한 번에 저장한다. 워커 2개는 Hikari 풀 10개 중 최대 2개만 알림에 쓰게 한다.
+  # 워커가 큐에서 최대 size건 또는 max-wait-ms 중 먼저 오는 기준으로 꺼내 한 번에 저장한다. 워커 4개는 Hikari 풀 10개 중 최대 4개만 알림에 쓰게 한다.
   # 큐가 넘치면 버리고 경고 로그, 종료 때 최대 10초 기다린다. 테스트만 async=false
   notification:
     batch:
       async: true
       size: 100
       max-wait-ms: 20
-      pool-size: 2
+      pool-size: 4
       queue-capacity: 5000
       await-termination-seconds: 10
   # 락 전략 비교 실험 전용(docs/experiments/concurrency.md, ExperimentRentalLockStrategy). 기본은 키 자체가 없어 실험 빈이 생기지 않는다.

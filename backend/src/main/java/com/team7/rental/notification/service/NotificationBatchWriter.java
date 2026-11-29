@@ -56,7 +56,7 @@ public class NotificationBatchWriter implements SmartLifecycle {
 		NotificationService notificationService, @Value("${app.notification.batch.async:true}")
 		boolean async, @Value("${app.notification.batch.size:100}")
 		int size, @Value("${app.notification.batch.max-wait-ms:20}")
-		long maxWaitMillis, @Value("${app.notification.batch.pool-size:2}")
+		long maxWaitMillis, @Value("${app.notification.batch.pool-size:4}")
 		int poolSize, @Value("${app.notification.batch.queue-capacity:5000}")
 		int queueCapacity, @Value("${app.notification.batch.await-termination-seconds:10}")
 		int awaitTerminationSeconds) {

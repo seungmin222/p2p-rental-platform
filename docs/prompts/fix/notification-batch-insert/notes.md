@@ -2,13 +2,14 @@
 
 ## 요약
 - API 변경 없음, Flyway·엔티티 변경 없음. 새 파일: `notification/service/NotificationBatchWriter`(큐·워커·종료), `NotificationBatchTxService`(조회 → 다건 INSERT, JdbcTemplate), `NotificationCommand`. `global/config/NotificationListenerExecutor`는 삭제(대체). `RentalNotificationPort`에 `enqueue` 추가.
-- 바뀐 곳: `RentalNotificationEventListener`·`ReviewNotificationListener`가 큐에 넣기만 한다. 설정은 `app.notification.executor.*` → `app.notification.batch.*`(size 100·max-wait-ms 20·pool-size 2·queue-capacity 5000).
-- 결과: (측정 후 채운다)
+- 바뀐 곳: `RentalNotificationEventListener`·`ReviewNotificationListener`가 큐에 넣기만 한다. 설정은 `app.notification.executor.*` → `app.notification.batch.*`(size 100·max-wait-ms 20·pool-size 4·queue-capacity 5000).
+- 결과(`docs/experiments/load-test.md` "배치 저장 후"): 예약 100명 쉼 0에서 알림 저장률 한 건씩 29~34% → 워커 4 배치 81~91%(워커 2는 57~60%, 6은 97%). 200명 쉼 1초는 버림 0 유지. 실패 0·중복 예약 0쌍·Hikari 대기 초과 0.
+- 남은 일: 쉼 0에서는 아직 약 10~20%를 버린다(받아들인 한계). 더 올리려면 Hikari 풀 크기(범위 밖, 운영 RDS `max_connections` 확인 뒤). 운영 `Notification listener task dropped`·`Notification push dropped` 경고 로그 경보.
 
 ## 결정
 - **D-notification-batch-insert-01** [사용자] 알림 저장 AFTER_COMMIT 리스너(대여·후기)만 큐 + 배치 워커로 보낸다. 포트를 직접 부르는 서비스·배치(연체·리마인더·보증금·AI)는 그대로 동기 `send`다. 까닭: 이들은 트랜잭션·락 밖에서 호출되고 빈도가 낮으며 저장 결과·오류 처리를 호출한 쪽이 기대한다. 부하 병목도 예약 직후 폭주 경로뿐이다.
   - 위치: RentalNotificationEventListener#onNotification, ReviewNotificationListener#onReviewWritten, RentalNotificationAdapter#enqueue
-- **D-notification-batch-insert-02** [사용자] 묶는 방식은 별도 스케줄러 없이 워커가 큐에서 "최대 N건 또는 최대 T ms 중 먼저"로 꺼내 한 번에 저장한다. 제안값 N=100, T=20ms, 워커 2, 큐 5000(`app.notification.batch.*`, policies.md에 두지 않음). 워커 2개는 Hikari 10개 중 8개를 요청용으로 남기려는 값이다(직전 값 4). 스케줄러·버퍼 이중 구조는 flush 시점이 둘로 갈려 종료 처리만 복잡해진다.
+- **D-notification-batch-insert-02** [사용자] 묶는 방식은 별도 스케줄러 없이 워커가 큐에서 "최대 N건 또는 최대 T ms 중 먼저"로 꺼내 한 번에 저장한다. 제안값 N=100, T=20ms, 워커 4, 큐 5000(`app.notification.batch.*`, policies.md에 두지 않음). 워커 4개는 Hikari 10개 중 6개를 요청용으로 남기는 값이다(직전 브랜치 스레드 수와 같다). (번복 2026-11-29 [사용자] 처음엔 워커 2(요청용 8개)였으나 측정에서 워커 2는 저장률 약 60%, 4는 81~91%, 6은 97%여서 4로 올림, 승인: 스레드 메시지 "4로 진행"(cmsg_013tHRb8Zb6ZX1iH1qjENka8KfAmSm8fT7DAqxVXrDx2Lp)) 스케줄러·버퍼 이중 구조는 flush 시점이 둘로 갈려 종료 처리만 복잡해진다.
   - 위치: NotificationBatchWriter#workerLoop, application.yml `app.notification.batch`
 - **D-notification-batch-insert-03** [사용자] 저장은 JdbcTemplate 다건 VALUES 한 문장이고 id는 getGeneratedKeys로 받는다. rewriteBatchedStatements는 JDBC URL을 환경마다 바꿔야 해서 쓰지 않는다. 엔티티·Flyway 변경 없음(erd.md 그대로).
   - 위치: NotificationBatchTxService#insert
