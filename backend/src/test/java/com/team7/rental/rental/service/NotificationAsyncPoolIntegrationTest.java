@@ -28,10 +28,10 @@ import com.team7.rental.support.IntegrationTestSupport;
 
 /**
  * 커넥션 풀 교착 회귀 테스트 (docs/experiments/load-test.md "병목"). 예약 커밋 뒤 알림 저장(REQUIRES_NEW)이 요청 스레드에서 돌면 요청 하나가
- * 커넥션 2개를 잡아, 동시 예약 수가 풀 크기를 넘으면 서로 기다리다 connection-timeout으로 실패한다. 알림 리스너를 전용 실행기에서 돌리면 풀이
- * 작아도 모두 성공해야 한다. 풀을 2개로 줄여 그 상황을 만든다(app.notification.executor.async=false로 바꾸면 이 테스트가 실패한다).
+ * 커넥션 2개를 잡아, 동시 예약 수가 풀 크기를 넘으면 서로 기다리다 connection-timeout으로 실패한다. 알림 리스너를 전용 큐·워커에서 돌리면 풀이
+ * 작아도 모두 성공해야 한다. 풀을 2개로 줄여 그 상황을 만든다(app.notification.batch.async=false로 바꾸면 이 테스트가 실패한다).
  */
-@TestPropertySource(properties = {"app.notification.executor.async=true",
+@TestPropertySource(properties = {"app.notification.batch.async=true",
 	"spring.datasource.hikari.maximum-pool-size=2", "spring.datasource.hikari.connection-timeout=5000"})
 class NotificationAsyncPoolIntegrationTest extends IntegrationTestSupport {
 

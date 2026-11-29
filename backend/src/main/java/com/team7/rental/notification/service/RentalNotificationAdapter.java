@@ -17,10 +17,17 @@ import lombok.RequiredArgsConstructor;
 public class RentalNotificationAdapter implements RentalNotificationPort {
 
 	private final NotificationService notificationService;
+	private final NotificationBatchWriter notificationBatchWriter;
 
 	@Override
 	public void send(Long memberId, Type type, TargetType targetType, Long targetId, String eventId) {
 		notificationService.send(memberId, NotificationType.valueOf(type.name()),
 			NotificationTargetType.valueOf(targetType.name()), targetId, eventId);
+	}
+
+	@Override
+	public void enqueue(Long memberId, Type type, TargetType targetType, Long targetId, String eventId) {
+		notificationBatchWriter.offer(new NotificationCommand(memberId, NotificationType.valueOf(type.name()),
+			NotificationTargetType.valueOf(targetType.name()), targetId, eventId));
 	}
 }
