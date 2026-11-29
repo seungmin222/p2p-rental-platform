@@ -133,7 +133,8 @@ scope: member | item | rental | payment | chat | notification | review | ai | ad
 
 추적성 규칙(CI `Traceability`, 키트 `agent-traceability-kit`):
 - PR의 모든 커밋(`style` 포함)에 REQ ID를 넣는다. 예외는 `Merge `·`Revert "`로 시작하는 커밋과 키트 설정 자체를 바꾸는 `chore(traceability)` 커밋이다.
-- notes.md 결정 항목을 추가·수정한 커밋, 그 결정을 구현한 커밋은 본문 끝에 `Decision: D-…` 줄을 둔다. squash 커밋 메시지 설정이 COMMIT_MESSAGES라 이 줄은 머지 뒤에도 남는다(설정을 PR 본문으로 바꾸지 않는다).
+- notes.md 결정 항목을 추가·수정한 커밋은 바뀐 ID를 모두, 그 결정을 구현한 코드 커밋은 **그 커밋이 구현한 결정만** 본문 끝 `Decision: D-…` 줄에 둔다(브랜치 결정 전부를 적지 않는다). 트레일러 ID는 notes.md에 있어야 한다.
+- squash 뒤에는 커밋 하나에 결정이 모이므로, 코드 줄에서 결정을 좁히는 근거는 결정 항목의 `위치: 클래스#메서드` 하위 항목이다(`/traceability:trace`가 쓴다). 코드를 쓴 결정에는 빠뜨리지 않는다. squash 커밋 메시지 설정이 COMMIT_MESSAGES라 이 줄은 머지 뒤에도 남는다(설정을 PR 본문으로 바꾸지 않는다).
 ```
 feat(admin): 분쟁 종료 시 정산 보류 해제 (REQ-057)
 
