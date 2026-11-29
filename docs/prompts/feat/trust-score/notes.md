@@ -11,3 +11,11 @@
   - 위치: TrustScoreEvent, V24__create_trust_score_events.sql
 - **D-trust-score-05** [에이전트] 사유(TrustScoreReason)는 REVIEW·OVERDUE·OWNER_CANCEL 세 개만 만들고, 노쇼(062)·신고 확정(055)은 그 REQ를 구현할 때 값과 정책 키(trust.delta 노쇼 −5, 신고 확정 −10)를 더한다. 아직 부르는 곳이 없는 값을 미리 두지 않으려고서다. 기록 메서드가 (회원, 사유, delta, source)만 받아 확장을 막지 않는다.
   - 위치: TrustScoreReason, PolicyProperties.Trust
+
+## 대여·후기 흐름 연결
+- **D-trust-score-06** [사용자] 점수 기록은 원래 거래(후기 저장·취소·반납 요청·미반납 신고)와 같은 트랜잭션에서 한다. rental이 정의한 `RentalTrustScorePort`를 review 도메인이 구현하고, 후기는 같은 도메인이라 직접 부른다. 명세가 "변화마다 기록, 재계산·감사 가능"을 요구해 커밋 뒤 리스너가 실패해 기록이 빠지면 안 되어서다(정산 포트와 같은 예외로 backend/CLAUDE.md에 적었다). 결정 카드 cmsg_01QrQWdigmgAWXgPrSoRZ2AE4Qevf6S5gomBh6Nc4HQEH3.
+  - 위치: RentalTrustScorePort, RentalTrustScoreAdapter, ReviewTxService#write
+- **D-trust-score-07** [사용자] 연체 감점은 반납 요청·미반납 신고 때 한 번, 연체료와 같은 일수(그날 − 반납 예정일)로 −3 × 일수(건당 −10까지)를 기록한다. 연체 배치가 매일 쌓는 방식보다 계산 기준이 하나이고 배치를 건드리지 않는다. 신고 가능 시점(예정일 + 7일)엔 이미 상한이라 반납 전 반영이 늦는 손해가 작다. 결정 카드 cmsg_01QrQWdigmgAWXgPrSoRZ2AENRN27rjvWNHcnVUqeqD4nb.
+  - 위치: RentalInspectionTxService#recordOverdueTrustScore, RentalInspectionTxService#requestReturn, RentalInspectionTxService#reportLost, TrustScoreCalculator#overdueDelta, TrustScoreService#recordOverdue
+- **D-trust-score-08** [에이전트] 제공자 사유 취소 −5는 결제 후(RESERVED) 제공자 단독 취소에만 준다. 결제 대기 중 취소는 확정된 예약이 아니고(policies.md §2 "결제 대기 중 (누구든)" 행), 062가 대여자 사유 취소에서 결제 대기 취소를 빼는 것과 맞춘다. 양측 동의 취소·인계 없음 자동 취소는 한쪽 탓으로 정할 수 없어 반영하지 않는다(인계 없음의 탓 판정은 062).
+  - 위치: RentalCancelTxService#cancel

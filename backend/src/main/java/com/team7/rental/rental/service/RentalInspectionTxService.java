@@ -61,6 +61,7 @@ public class RentalInspectionTxService {
 	private final PolicyProperties policyProperties;
 	private final ApplicationEventPublisher eventPublisher;
 	private final RentalNotificationPublisher rentalNotificationPublisher;
+	private final RentalTrustScorePort rentalTrustScorePort;
 	private final Clock clock;
 
 	/**
@@ -126,6 +127,7 @@ public class RentalInspectionTxService {
 		rental.requestReturn(now, overdueFeeCalculator.calculate(rental, now.toLocalDate()));
 		// 버전 검사를 기록 INSERT보다 먼저 (클래스 주석)
 		rentalRepository.flush();
+		recordOverdueTrustScore(rental, now);
 		itemInspectionRepository.save(ItemInspection.returned(rentalId, memberId, imageUrls, checklist, note));
 		rentalStatusHistoryRepository.save(RentalStatusHistory.create(rentalId, from, rental.getStatus(), memberId,
 			RentalStatusHistory.REASON_RETURN_REQUEST, now));
@@ -212,6 +214,7 @@ public class RentalInspectionTxService {
 			overdueFeeCalculator.calculate(rental, now.toLocalDate()));
 		// 버전 검사를 기록 INSERT보다 먼저 (클래스 주석)
 		rentalRepository.flush();
+		recordOverdueTrustScore(rental, now);
 		itemInspectionRepository.save(ItemInspection.lostReported(rentalId, memberId, note));
 		rentalStatusHistoryRepository.save(RentalStatusHistory.create(rentalId, from, rental.getStatus(), memberId,
 			RentalStatusHistory.REASON_LOST_REPORT, now));
@@ -321,6 +324,12 @@ public class RentalInspectionTxService {
 		Rental rental = getParticipantRental(rentalId, memberId);
 		requireOwner(rental, memberId);
 		return rental;
+	}
+
+	// 연체 일수 = 반납 요청일(미반납 신고일) − endDate, 연체료와 같은 기준(REQ-023). 대여자 신뢰 점수에 반영한다(REQ-054). 0일이면 기록 없음
+	private void recordOverdueTrustScore(Rental rental, LocalDateTime now) {
+		rentalTrustScorePort.recordOverdue(rental.getId(), rental.getRenterId(),
+			OverdueFeeCalculator.overdueDays(rental.getEndDate(), now.toLocalDate()));
 	}
 
 	private void requireOwner(Rental rental, Long memberId) {
