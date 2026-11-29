@@ -13,7 +13,7 @@
 | `reserve-contention.js` | 시나리오 C: 같은 물품 동시 예약(라운드 반복). `PATTERN`=same(같은 기간, 기본)·partial(부분 겹침)·disjoint(겹치지 않는 기간) |
 | `check-duplicates.sql` | 기간이 겹치는 활성 대여(중복 예약) 수, 시나리오 C 물품별 예약 수 |
 | `query-index/` | 조회 인덱스 실험 도구(`docs/experiments/query-index.md`): 대표 쿼리 생성 `gen-queries.mjs`, EXPLAIN 요약 `summarize-explain.mjs`, 쓰기 비용 `write-cost.sql`, LIKE·FULLTEXT 결과 비교 `fulltext-equality.mjs` |
-| `concurrency/` | 락 전략 비교 도구(`docs/experiments/concurrency.md`): 부하 DB 전용 스키마 `schema.sql`(items.version·rental_dates), 구성마다 초기화 `reset.sql`·확인 `check.sql`, 구성 하나 `run.sh`, 전체 `run-all.sh`. 앱 설정 덮어쓰기는 `../../infra/docker-compose.load-lock.yml` |
+| `concurrency/` | 락 전략 비교 도구(`docs/experiments/concurrency.md`): 부하 DB 전용 스키마 `schema.sql`(items.version·rental_dates), 구성마다 초기화 `reset.sql`·확인 `check.sql`, 구성 하나 `run.sh`, 전체 `run-all.sh`, Redisson 조합 `run-combo.sh`. 앱 설정 덮어쓰기는 `../../infra/docker-compose.load-lock.yml` |
 | `results/` | k6 결과 JSON(커밋하지 않음) |
 
 ## 안전장치
@@ -80,8 +80,11 @@ docker compose -f infra/docker-compose.load.yml logs nginx | Select-String -Patt
 docker compose -f infra/docker-compose.load.yml exec -T mysql mysql -urental -prental rental_load < scripts/load/concurrency/schema.sql
 # 전체(약 4시간, Git Bash). 구성 하나만: scripts/load/concurrency/run.sh RR-P1 PESSIMISTIC_ITEM REPEATABLE_READ same partial
 scripts/load/concurrency/run-all.sh
+# Redisson + 2차 방어 조합(RO·RP1)과 같은 세션 기준선(RC-P1·RC-R 재측정), 약 50분 (chore/concurrency-lock-combo)
+scripts/load/concurrency/run-combo.sh
 ```
 
 - 전략은 앱 환경 변수로 바꾼다: `infra/docker-compose.load-lock.yml`이 `LOCK_MODE`·`LOCK_ISOLATION`·`LOCK_RETRIES`를 `app.experiment.rental-lock.*`로 넘긴다. 이 파일 없이 띄우면 기본 경로(Redisson + READ COMMITTED)다. `run.sh`는 앱 2개를 다시 만들고 Nginx를 재시작한다(컨테이너 IP가 바뀌므로).
 - 시나리오마다 `reset.sql`(부하 예약·rental_dates 삭제, 교착 수 기록) → k6 → `check.sql`(중복 쌍·생성 수·교착 수). 교착 지표(`INNODB_METRICS`)는 PROCESS 권한이 필요해 두 SQL은 root로 실행한다.
+- `run.sh`는 시나리오마다 앱 로그에서 낙관적 락의 version 불일치 줄 수를 세어 `optimistic_conflicts`로 남긴다(교착은 `check.sql`의 `lock_deadlocks`로 따로 센다).
 - 출력은 `results/concurrency-<라벨>.log`(커밋하지 않음)에 쌓인다.

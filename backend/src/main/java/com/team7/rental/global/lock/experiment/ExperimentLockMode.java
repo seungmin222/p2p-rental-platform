@@ -24,5 +24,11 @@ public enum ExperimentLockMode {
 	UNIQUE,
 
 	/** Redisson 분산 락 + rental_dates UK(2차 방어) */
-	REDISSON_UNIQUE
+	REDISSON_UNIQUE,
+
+	/** Redisson 분산 락 + 낙관적 락(OPTIMISTIC). 락이 정상이면 version 충돌·교착이 0이어야 한다 */
+	REDISSON_OPTIMISTIC,
+
+	/** Redisson 분산 락 + 물품 행 FOR UPDATE(PESSIMISTIC_ITEM) */
+	REDISSON_PESSIMISTIC_ITEM
 }
